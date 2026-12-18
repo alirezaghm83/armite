@@ -1,15 +1,14 @@
-# Software index direction
+# App picker interactions
 
-Mode: Operate. Target: docs/index.html, docs/redesign.css, docs/app.js.
+- The app label toggles selection. Direct download opens the chosen publisher URL independently. The info button shows package details, evidence and the publisher page.
+- Search, category, availability and the selected filter intersect. Counts in the rail reflect the other filters. Select all adds the remaining available matches.
+- Formats chosen before selection last for the page session. Selected variants persist in local storage and in share links. Starter packs preview their members and only add missing apps.
+- The tray leads to review. Users can change formats, remove an app, copy direct URLs, share the setup or export a file. Closing export returns to review.
 
-Critique: the previous hero was conventional and disconnected; repeated category cards fragmented scanning; a permanent basket crowded the task. Independent detector found no mechanical baseline violations, but format-only download labels lacked context.
+## Browser regression checks
 
-Direction contract: editorial industrial product index — broad ink masthead with confident Manrope type, warm ivory reading surface, a category rail, and flat ruled application rows. Citron marks selection. App icons are identity cues rather than decoration. Signature interaction: selecting apps reveals a compact collection tray; review opens the existing selection controls in a native dialog.
-
-Grounded directions considered: reference manual; record-store catalog; editorial industrial index (chosen); departures board; photographic contact sheet; library finding aid; tool workbench. The direction seed assigned the third candidate; its optional remote challenger catalog was unavailable, so this is a code-led direction without generated mockups.
-
-Preserve all catalog data, architecture caveats, source dates, app icons, variants, checkboxes, search, categories, unavailable toggle, starter packs, local persistence, URL sharing, export formats and checksums. No push: this task produces a local Git commit and reviewable preview.
-
-Questions skipped: the user supplied the visual brief, invariants, scope, authorization to replace the incumbent design, and a strict resource ceiling.
-
-Validation: 9 Node tests and 3 Python tests passed. Desktop, 390 px phone and 768 px tablet reviewed in a live browser. Chrome plus Telegram ZIP selection, text/aria2 export, selection sharing, copy-to-clipboard and modal close verified. Phone document width equals scroll width. Independent finish review approved with no blocking findings. The detector's single cream-palette warning is retained as an intentional paper/ink/citron direction, rather than an accidental default. Catalog data and download URLs are unchanged.
+1. Check the catalog at 320, 390, 768, 1024 and 1440 px, in light and dark themes. Check focus, reduced motion and page width.
+2. Press slash to search. Choose Telegram ZIP, search for another app, then return and use Select all. Check that the source panel, link and export all reflect ZIP.
+3. Add a pack twice and remove one item. Check that unrelated choices survive. Change a format near the bottom of a long review list and verify scroll position.
+4. Save an aria2 file and compare URLs and published checksums with the catalog. Open the shared URL in a fresh session and test reload persistence separately.
+5. Block clipboard access and check manual copy. Test a search with unavailable matches, reset after no matches, then simulate a failed catalog fetch and retry.
