@@ -29,12 +29,24 @@ export function aria2Input(apps, selection) {
     const file = artifact(app, selection.get(app.id));
     const sha = /^[a-f\d]{64}$/i.test(file.sha256 || '') ? '\n  checksum=sha-256=' + file.sha256 : '';
     // No out= override: a publisher's Content-Disposition may carry the filename.
-    return '# ' + app.name.replace(/[\r\n]/g, ' ') + ' — Windows ARM64\n' + file.url + sha;
+    return '# ' + app.name.replace(/[\r\n]/g, ' ') + ' - Windows ARM64\n' + file.url + sha;
   }).join('\n\n');
 }
 export function matches(app, {search = '', category = 'All apps', onlySelected = false, showUnavailable = false, selection = new Map()} = {}) {
   const native = !!artifact(app);
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack = [app.name, app.description, app.category, app.packageId].join(' ').toLowerCase();
+  const haystack = [app.name, app.description, app.category, app.id, app.packageId].join(' ').toLowerCase();
   return (showUnavailable || native) && (category === 'All apps' || app.category === category) && (!onlySelected || selection.has(app.id)) && words.every(w => haystack.includes(w));
+}
+
+/** Bulk actions respect both selected variants and unselected format preferences. */
+export function addApps(apps, selection, preferences) {
+  let added = 0;
+  for (const app of apps) {
+    const index = preferences.get(app.id) ?? 0;
+    if (selection.has(app.id) || !artifact(app, index)) continue;
+    selection.set(app.id, index);
+    added++;
+  }
+  return added;
 }

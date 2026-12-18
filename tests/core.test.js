@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {artifact, selectedApps, encodeSelection, decodeSelection, downloadLinks, aria2Input, matches} from '../docs/core.js';
+import {artifact, selectedApps, encodeSelection, decodeSelection, downloadLinks, aria2Input, matches, addApps} from '../docs/core.js';
 const hash='a'.repeat(64);
 const apps=[{id:'editor',name:'Code Editor',category:'Developer tools',description:'Edit code',packageId:'Vendor.Editor',downloads:[{url:'https://example.com/editor.exe',format:'exe',architecture:'arm64',sha256:hash},{url:'https://example.com/editor.zip',format:'zip',architecture:'arm64'}]}, {id:'browser',name:'Browser',category:'Web browsers',downloads:[{url:'https://example.com/browser.msi',format:'msi',architecture:'arm64'}]}, {id:'missing',name:'Missing',category:'Utilities',downloads:[]}];
 
@@ -69,4 +69,16 @@ test('every catalog app has self-hosted artwork with matching provenance', async
   assert.match(sources[app.id].source,/^https:\/\//);
   assert.equal(createHash('sha256').update(file).digest('hex'),sources[app.id].sha256,app.id);
  }
+});
+
+test('bulk selection skips unavailable apps and preserves explicit and pending formats', () => {
+  const selection = new Map();
+  assert.equal(addApps(apps, selection, new Map([['editor', 1]])), 2);
+  assert.equal(addApps(apps, selection, new Map()), 0);
+  assert.equal(encodeSelection(selection), 'apps=browser,editor~1');
+  assert.equal(addApps(apps, new Map(), new Map([['editor', 99]])), 1);
+});
+
+test('search also recognizes compact application IDs', () => {
+  assert.ok(matches({...apps[0], id: 'vscode'}, {search: 'VSCode'}));
 });

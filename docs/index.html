@@ -2,72 +2,148 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#191c19">
-  <meta name="description" content="Pick your Windows ARM64 apps. Get direct publisher downloads, copy a combined link list, and share your setup. A free, open-source app picker for Snapdragon PCs.">
-  <title>Armite — Your apps. Native to ARM.</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Pick Windows ARM64 apps, collect direct publisher downloads and share your setup. Free and open source, with no bundled installer.">
+  <title>Armite | Apps for Windows ARM64</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <link rel="stylesheet" href="./redesign.css">
-  <script type="module" src="./app.js?v=2"></script>
+  <link rel="preload" href="./assets/fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
+  <script>
+    try {
+      const theme = localStorage.getItem('armite-theme');
+      if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="module" src="./app.js?v=3"></script>
 </head>
-<body class="index-layout">
-  <a class="skip-link" href="#catalog">Skip to apps</a>
-  <header class="site-header">
-    <nav class="container nav" aria-label="Main navigation">
-      <a class="brand" href="./" aria-label="Armite home"><img src="./assets/mark.svg" width="34" height="34" alt="">armite<span class="brand-dot">.</span></a>
-      <span class="nav-label">A little less setup. A lot more native.</span>
-      <a class="github-link" href="https://github.com/alirezaghm83/armite" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.3 11.3 0 0 0-3.57 22c.56.1.77-.24.77-.54v-2.1c-3.15.68-3.82-1.34-3.82-1.34-.51-1.3-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.14.08 1.73 1.17 1.73 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.59 0-1.24.45-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.34-2.65 5.3-5.18 5.58.41.35.77 1.04.77 2.1v3.09c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .8Z"/></svg><span>GitHub</span><span aria-hidden="true">↗</span></a>
+<body>
+  <a class="skip" href="#catalog">Skip to apps</a>
+  <header>
+    <nav class="wrap nav" aria-label="Main navigation">
+      <a class="brand" href="./" aria-label="Armite home"><img src="./assets/mark.svg" width="32" height="32" alt="">armite.</a>
+      <button id="how">How it works</button>
+      <a class="github" aria-label="GitHub" href="https://github.com/alirezaghm83/armite" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.3 11.3 0 0 0-3.57 22c.56.1.77-.24.77-.54v-2.1c-3.15.68-3.82-1.34-3.82-1.34-.51-1.3-1.25-1.65-1.25-1.65-1.03-.7.08-.69.08-.69 1.14.08 1.73 1.17 1.73 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.59 0-1.24.45-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.11 1.16a10.8 10.8 0 0 1 5.66 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.34-2.65 5.3-5.18 5.58.41.35.77 1.04.77 2.1v3.09c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .8Z"/></svg><span>GitHub</span><i data-icon="external"></i></a>
+      <button class="square" id="theme" aria-label="Switch theme"></button>
     </nav>
   </header>
-  <main>
-    <section class="hero container" aria-labelledby="hero-title">
-      <div class="hero-copy">
-
-        <h1 id="hero-title">Your apps.<br><span>Native to ARM.</span></h1>
-        <p>New PC, familiar favorites. Pick the apps you want and get their Windows ARM64 downloads. All in one place.</p>
-        <div class="hero-facts"><span><span data-ui-icon="check"></span>Direct publisher links</span><span><span data-ui-icon="check"></span>Free & open source</span><span><span data-ui-icon="check"></span>No bundles</span></div>
-      </div>
-      <div class="hero-art" aria-hidden="true"><span class="platform-label">Windows<br><strong>ARM64</strong></span>
-        <div class="app-showcase" id="app-showcase"></div>
-        <span class="art-caption">Less emulation. More possibility.</span>
-      </div>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <img src="./assets/keycaps.webp" width="1200" height="800" alt="" fetchpriority="high">
+      <h1 id="hero-title">Apps for <span>Windows ARM64</span></h1>
+      <p>Pick apps and get direct links from publishers.</p>
+      <button class="button" id="packs" disabled><i data-icon="packs"></i>Starter packs<i data-icon="arrow"></i></button>
     </section>
-    <section class="workspace container" aria-labelledby="picker-title">
-      <nav class="category-rail" aria-label="Application categories"><div class="categories" id="category-nav" aria-label="Filter apps by category"></div></nav>
-      <div class="catalog-main">
-        <div class="section-heading"><div><h2 id="picker-title">Build your everyday.</h2></div><span class="catalog-count" id="catalog-count">Loading apps…</span></div>
-        <div class="starter-packs"><h3>Start with a few favorites.</h3><button data-pack="everyday"><span class="pack-icon" data-ui-icon="sun"></span><span><strong>Everyday essentials</strong><small>Browse, play, unzip, protect</small></span><span data-ui-icon="plus"></span></button><button data-pack="developer"><span class="pack-icon" data-ui-icon="terminal"></span><span><strong>The developer desk</strong><small>Code, containers, command line</small></span><span data-ui-icon="plus"></span></button><button data-pack="homelab"><span class="pack-icon" data-ui-icon="server"></span><span><strong>The home lab</strong><small>Connect, inspect, sync</small></span><span data-ui-icon="plus"></span></button><p>Starter packs add to your current selection.</p></div>
-        <div class="toolbar"><label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" placeholder="Find your next favorite app…" aria-label="Search applications"><kbd>/</kbd></label><button id="selected-filter" class="filter-button" aria-pressed="false">Selected <span id="filter-count">0</span></button></div>
-        <label class="mobile-category"><span class="sr-only">Filter apps by category</span><select id="category-select" aria-label="Filter apps by category"><option>All apps</option></select></label>
-        <div class="catalog-options"><label><input id="show-unavailable" type="checkbox"> Include apps without an indexed ARM64 download</label><button id="select-visible" class="text-button">Select visible</button></div>
-        <div id="catalog" aria-live="polite" aria-busy="true"><div class="loading" role="status"><span class="skeleton-row"></span><span class="skeleton-row"></span><span class="skeleton-row"></span><span class="sr-only">Finding your native favorites…</span></div></div>
-        <p id="results-message" class="results-message" role="status"></p>
-        <div class="catalog-note"><span class="note-icon" data-ui-icon="info"></span><p>Only explicitly indexed Windows ARM64 installers can be selected. A missing entry doesn’t mean an app is incompatible. Check its download page for newer builds.</p></div>
-      </div>
-
-    </section>
-    <section class="how-section container" aria-label="How Armite works"><div><h2>A fresh start in three steps.</h2></div><div class="how-grid"><article><span>1</span><h3>Pick your apps</h3><p>Browse familiar categories. Every selectable app has an explicitly indexed ARM64 artifact.</p></article><article><span>2</span><h3>Collect your links</h3><p>Copy all download URLs, export a list for aria2, or share one link to your selection.</p></article><article><span>3</span><h3>Settle into native</h3><p>Download from the publishers and install at your pace. Your setup, your control.</p></article></div></section>
-    <section class="about-section container" id="about"><div><h3>A small tool for a new generation of PCs.</h3><p>Inspired by the simplicity of <a href="https://ninite.com/" target="_blank" rel="noopener noreferrer">Ninite</a>, built independently for Windows ARM64. Armite is a download-link picker, not a combined installer. It doesn’t host or modify application binaries.</p></div><div><h3>Know where your downloads come from.</h3><p>Architecture and installer URLs are sourced from <a href="https://github.com/microsoft/winget-pkgs" target="_blank" rel="noopener noreferrer">Microsoft’s WinGet manifests</a> and publisher release pages. ARM64EC and universal packages are labeled. Each app includes its source record and publisher page. Links are a dated snapshot; verify publisher signatures before running files.</p><span class="updated" id="updated-at"></span></div></section>
-  </main>
-  <footer class="container footer"><a class="brand small" href="./"><img src="./assets/mark.svg" width="24" height="24" alt="">armite.</a><span>Made for your next fresh start.</span><a href="https://github.com/alirezaghm83/armite/issues/new" target="_blank" rel="noopener noreferrer">Suggest an app ↗</a><a href="https://github.com/alirezaghm83/armite" target="_blank" rel="noopener noreferrer">Open source ↗</a></footer>
-  <dialog id="setup-dialog" aria-labelledby="selection-title"><form method="dialog" class="drawer-close"><button class="close-dialog" aria-label="Close your setup" data-ui-icon="close"></button></form>      <aside class="selection-sidebar" id="setup" aria-labelledby="selection-title">
-        <div class="selection-card">
-          <div class="basket-heading" aria-hidden="true"><span class="basket-symbol" data-ui-icon="box"></span></div>
-          <h2 id="selection-title">Make it yours<span class="brand-dot">.</span></h2>
-          <p class="basket-subtitle">Your next setup starts here.</p>
-          <div id="selected-list" class="selected-list"></div>
-          <div class="selection-total"><span>Apps selected</span><strong id="selected-count">0</strong></div>
-          <button class="button primary" id="copy-links" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></svg>Copy download links</button>
-          <div class="secondary-actions"><button id="share-selection" class="button secondary" disabled><span data-ui-icon="share"></span>Share selection</button><button id="export-list" class="button secondary" disabled><span data-ui-icon="download"></span>Export links</button></div>
-          <button id="clear-selection" class="clear-button" disabled>Clear selection</button>
-          <p class="basket-footnote">One URL per app. Files come from publishers.<br>Download first, then run installers yourself.</p>
+    <div class="workspace">
+      <nav class="rail" aria-label="Application categories">
+        <h2>Categories</h2>
+        <div id="category-nav"></div>
+        <span id="updated-at"></span>
+      </nav>
+      <section class="picker" aria-label="App picker">
+        <div class="toolbar">
+          <div class="search">
+            <i data-icon="search"></i>
+            <input type="search" id="search" placeholder="Search apps…" aria-label="Search applications" autocomplete="off" disabled>
+            <kbd>/</kbd>
+          </div>
+          <select id="category-select" aria-label="Filter apps by category" disabled><option>All apps</option></select>
+          <button class="button" id="selected-filter" aria-pressed="false" disabled>
+            <i data-icon="selected"></i>Selected <span id="filter-count">0</span>
+          </button>
         </div>
+        <div class="options">
+          <label><input type="checkbox" id="show-unavailable" disabled>Include unavailable apps</label>
+          <button id="select-visible" disabled>Select all</button>
+        </div>
+        <p id="results-message" class="sr" role="status"></p>
+        <div id="catalog" tabindex="-1" aria-busy="true">
+          <div class="loading" role="status"><span class="sr">Loading applications…</span><div></div><div></div><div></div></div>
+        </div>
+      </section>
+    </div>
+    <section id="about" class="about">
+      <h2>About the catalog</h2>
+      <p>Armite collects publisher links for Windows on ARM. You download and install each app yourself. Missing a download? The publisher may offer a newer build.</p>
+      <button id="sources">How we check apps <i data-icon="arrow"></i></button>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./"><img src="./assets/mark.svg" width="24" height="24" alt="">armite.</a>
+    <a href="https://github.com/alirezaghm83/armite/issues/new" target="_blank" rel="noopener noreferrer">Suggest an app <i data-icon="external"></i></a>
+    <a href="https://github.com/alirezaghm83/armite" target="_blank" rel="noopener noreferrer">Open source <i data-icon="external"></i></a>
+  </footer>
 
-      </aside></dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <button id="mobile-review" class="mobile-review" hidden><span>Your setup <strong id="mobile-count">0</strong></span><span>Review & export →</span></button>
-  <dialog id="export-dialog" aria-labelledby="export-title"><form method="dialog" class="dialog-heading"><div><h2 id="export-title">Your download toolkit.</h2></div><button class="close-dialog" aria-label="Close download toolkit" data-ui-icon="close"></button></form><p class="dialog-intro">Copy your links or save a file for your download manager.</p><div class="export-tabs" role="group" aria-label="Export format"><button data-export="links" aria-pressed="true">Download links</button><button data-export="aria2" aria-pressed="false">aria2 input</button><button data-export="share" aria-pressed="false">Shareable link</button></div><label class="sr-only" for="export-output">Generated output</label><textarea id="export-output" rows="10" readonly spellcheck="false"></textarea><p id="export-help" class="export-help"></p><div class="dialog-actions"><button id="download-export" class="button secondary">↓ Save .txt</button><button id="copy-export" class="button primary">Copy to clipboard</button></div></dialog>
-  <noscript><div class="noscript">Enable JavaScript to use the app picker, or <a href="./data/catalog.json">open the download catalog</a>.</div></noscript>
+  <div id="tray" hidden>
+    <div id="stack" aria-hidden="true"></div>
+    <span id="selected-count" role="status"></span>
+    <button id="quick-copy"><i data-icon="copy"></i>Copy links</button>
+    <button id="mobile-review" class="button">Review &amp; export <i data-icon="arrow"></i></button>
+  </div>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <form method="dialog" class="heading">
+      <h2 id="help-title">How it works</h2>
+      <button class="square" aria-label="Close help" data-icon="close"></button>
+    </form>
+    <ol>
+      <li><strong>Choose apps.</strong> Tick the apps you want or start with a pack. Pick a format when there’s more than one.</li>
+      <li><strong>Collect links.</strong> Review your setup, copy the download URLs or save a text file for aria2. A share link restores your choices.</li>
+      <li><strong>Install individually.</strong> Open the publisher links and run the installers yourself. Armite doesn’t host, bundle or install software.</li>
+    </ol>
+    <h3>Where the links come from</h3>
+    <p>Each selectable file is listed for Windows ARM64 in <a href="https://github.com/microsoft/winget-pkgs" target="_blank" rel="noopener noreferrer">WinGet manifests</a> or publisher release pages. ARM64EC and universal builds are labeled. Use the info button beside an app to see its source and check date.</p>
+    <p id="snapshot"></p>
+    <p>Links can change. Verify publisher signatures before running any file. A missing link doesn’t imply incompatibility.</p>
+    <p>Free and open source. Inspired by <a href="https://ninite.com/" target="_blank" rel="noopener noreferrer">Ninite</a> and developed independently.</p>
+  </dialog>
+  <dialog id="pack-dialog" aria-labelledby="pack-title">
+    <form method="dialog" class="heading">
+      <h2 id="pack-title">Starter packs</h2>
+      <button class="square" aria-label="Close starter packs" data-icon="close"></button>
+    </form>
+    <p>Add a group of apps to your setup. Your existing choices stay as they are.</p>
+    <div id="pack-list"></div>
+  </dialog>
+  <dialog id="info-dialog" aria-labelledby="info-title">
+    <form method="dialog" class="heading">
+      <h2 id="info-title">Source &amp; details</h2>
+      <button class="square" aria-label="Close details" data-icon="close"></button>
+    </form>
+    <div id="info-body"></div>
+  </dialog>
+  <dialog id="setup-dialog" aria-labelledby="selection-title">
+    <form method="dialog" class="heading">
+      <h2 id="selection-title">Your setup</h2>
+      <button class="square" aria-label="Close your setup" data-icon="close"></button>
+    </form>
+    <div class="summary"><span id="total"></span><button id="clear-selection">Clear selection</button></div>
+    <div id="selected-list"></div>
+    <button class="button primary" id="copy-links"><i data-icon="copy"></i>Copy download links</button>
+    <div class="actions">
+      <button class="button" id="share-selection"><i data-icon="share"></i>Share selection</button>
+      <button class="button" id="export-list"><i data-icon="download"></i>Export links</button>
+    </div>
+    <p>One link per app. Download from the publishers and install each app yourself.</p>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog" class="heading">
+      <h2 id="export-title">Export your setup</h2>
+      <button class="square" aria-label="Close export" data-icon="close"></button>
+    </form>
+    <div class="tabs" role="group" aria-label="Export format">
+      <button data-export="links">Direct links</button>
+      <button data-export="aria2">aria2 input</button>
+      <button data-export="share">Share link</button>
+    </div>
+    <textarea id="export-output" aria-label="Generated output" rows="7" readonly spellcheck="false"></textarea>
+    <p id="export-help"></p>
+    <div class="actions">
+      <button id="download-export" class="button">Save .txt</button>
+      <button id="copy-export" class="button primary">Copy to clipboard</button>
+    </div>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <noscript>Enable JavaScript or <a href="./data/catalog.json">open the download catalog</a>.</noscript>
 </body>
 </html>
