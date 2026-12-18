@@ -1,12 +1,11 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-30T16:00:00Z",
   "title": "Design System: Armite",
   "extensions": {
     "shadows": [
       {
         "name": "collection-tray",
-        "value": "0 8px 24px rgb(0 0 0 / .16)",
+        "value": "0 8px 32px #10190936",
         "purpose": "Lift the selection tray above the index."
       }
     ],
@@ -20,11 +19,11 @@
     "breakpoints": [
       {
         "name": "phone",
-        "value": "760px"
+        "value": "700px"
       },
       {
         "name": "compact-desktop",
-        "value": "1100px"
+        "value": "1024px"
       }
     ]
   },
@@ -34,26 +33,26 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "Copy selected download links.",
-      "html": "<button class=\"primary\">Copy download links</button>",
-      "css": ".primary{background:#20251a;color:#f3f2ea;border:0;border-radius:0;min-height:44px;padding:10px 15px;font:600 13px sans-serif}.primary:hover{background:#414c30}.primary:focus-visible{outline:2px solid #3457c9;outline-offset:4px}"
+      "html": "<button class=\"button primary\">Copy download links</button>",
+      "css": ".button.primary{background:var(--ink);color:var(--bg);border:0;border-radius:10px;min-height:44px;padding:0 16px;font:600 14px \"DM Sans\",sans-serif}"
     }
   ],
   "narrative": {
-    "northStar": "Editorial industrial software index",
-    "overview": "Large ink masthead, a warm reading surface and flat ruled rows make software discovery direct and recognizable.",
+    "northStar": "Windows ARM64 app picker",
+    "overview": "A compact citron banner leads into a searchable list with inline formats and a selection tray.",
     "keyCharacteristics": [
-      "Oversized measured typography",
-      "Real application artwork",
-      "Category rail",
-      "Collection tray"
+      "Self-hosted app artwork",
+      "Sticky search",
+      "Filter counts",
+      "Editable review"
     ],
     "dos": [
       "Preserve source accuracy and export flows",
       "Use icons for recognition"
     ],
     "donts": [
-      "Do not restore repetitive category cards",
-      "Do not add decorative imagery"
+      "Avoid nested cards",
+      "Keep decorative art out of the list"
     ]
   }
 }

@@ -1,157 +1,216 @@
-import {artifact, selectedApps, encodeSelection, decodeSelection, downloadLinks, aria2Input, matches} from './core.js';
-import {appIcons} from './icons.js';
+import {artifact, encodeSelection, decodeSelection, matches, addApps} from './core.js';
 import {uiIcon} from './ui-icons.js';
-const $ = selector => document.querySelector(selector);
-const state = {apps:[], selection:new Map(), search:'', category:'All apps', onlySelected:false, showUnavailable:false, exportMode:'links'};
-const categorySymbols = {'Web browsers':'globe','Messaging':'messages','Media':'play','Design & images':'palette','Documents':'file','Compression':'archive','Passwords & storage':'lock','Network & remote':'network','Utilities':'wrench','Developer tools':'code','Runtimes':'braces'};
-const packs = {everyday:['chrome','vlc','7zip','bitwarden'],developer:['vscode','git','python','nodejs','docker','powershell'],homelab:['tailscale','putty','wireshark','rclone','syncthing']};
+import {$, node, date, appRow, link} from './catalog.js';
+import {setupControls, toast} from './setup.js';
 
-function node(tag, className, text) {const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;}
-function link(text, url, className) {const a=node('a',className,text);try{if(new URL(url).protocol!=='https:')return node('span','',text);}catch{return node('span','',text);}a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
-function icon(app, eager = false) {
-  const wrapper = node('span', 'app-icon');
-  wrapper.setAttribute('aria-hidden', 'true');
-  const filename = appIcons[app.id];
-  if (filename) {
-    const image = node('img');
-    image.src = './assets/apps/' + filename;
-    image.alt = ''; image.width = 40; image.height = 40;
-    image.loading = eager ? 'eager' : 'lazy'; image.decoding = 'async';
-    image.addEventListener('error', () => image.replaceWith(uiIcon('box')), {once:true});
-    wrapper.append(image);
-  } else wrapper.append(uiIcon('box'));
-  return wrapper;
-}
-function directDownloadLink(file) {
-  const anchor = link('', file.url, 'direct-link');
-  anchor.append(uiIcon('download'), document.createTextNode('Download '+file.format.toUpperCase()));
-  return anchor;
-}
-function renderShowcase() {
-  const fragment = document.createDocumentFragment();
-  for (const id of ['chrome','firefox','vscode','docker','vlc','7zip']) {
-    const app = state.apps.find(app => app.id === id);
-    if (app) {const tile = node('span','showcase-icon');tile.append(icon(app,true));fragment.append(tile);}
-  }
-  $('#app-showcase').replaceChildren(fragment);
-  document.querySelectorAll('[data-ui-icon]').forEach(element => element.replaceChildren(uiIcon(element.dataset.uiIcon)));
+const state = {
+  apps: [], selection: new Map(), preferences: new Map(),
+  search: '', category: 'All apps', onlySelected: false, showUnavailable: false
+};
+const symbols = {
+  'All apps': 'all', 'Web browsers': 'globe', Messaging: 'messages', Media: 'play',
+  'Design & images': 'palette', Documents: 'file', Compression: 'archive',
+  'Passwords & storage': 'lock', 'Network & remote': 'network', Utilities: 'wrench',
+  'Developer tools': 'code', Runtimes: 'braces'
+};
+const filtered = () => state.apps.filter(app => matches(app, state));
+const count = n => n + (n === 1 ? ' app' : ' apps');
+const indexOf = app => state.selection.get(app.id) ?? state.preferences.get(app.id) ?? 0;
+const setup = setupControls(state, commit);
+
+function commit({refresh = true, reviewChanged = true} = {}) {
+  const encoded = encodeSelection(state.selection);
+  try { localStorage.setItem('armite-selection', encoded); } catch {}
+  try { history.replaceState(null, '', '#' + encoded); } catch {}
+  if (refresh) render();
+  else updateActions();
+  setup.update(reviewChanged);
 }
 
-function toast(message) {$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),4200);}
-function persist() {
-  try {localStorage.setItem('armite-selection',encodeSelection(state.selection));}catch{}
-  try {history.replaceState(null,'','#'+encodeSelection(state.selection));}catch{}
+function chooseCategory(category) {
+  state.category = category;
+  render();
+  const top = $('.workspace').getBoundingClientRect().top;
+  if (top < 0) window.scrollBy(0, top - 12);
 }
-function getChosen() {return selectedApps(state.apps,state.selection);}
-function shareUrl() {const url=new URL(location.href);url.hash=encodeSelection(state.selection);return url.href;}
-function changeSelection(id, checked, index) {
-  const focused=document.activeElement.id;
-  if(checked)state.selection.set(id,index ?? 0);else state.selection.delete(id);
-  persist();renderBasket();renderCatalog();
-  if(focused.startsWith('app-'))(document.getElementById(focused) || $('#search')).focus({preventScroll:true});
-}
-function filtered() {return state.apps.filter(app=>matches(app,state));}
-function renderCategories() {
-  const fragment=document.createDocumentFragment();
-  for(const category of ['All apps',...new Set(state.apps.map(a=>a.category))]) {
-    const button=node('button','category-pill',category);button.setAttribute('aria-pressed',String(state.category===category));
-    button.addEventListener('click',()=>{state.category=category;renderCategories();renderCatalog();[...$('#category-nav').children].find(b=>b.textContent===category)?.focus({preventScroll:true});});fragment.append(button);
+
+function categories() {
+  for (const category of ['All apps', ...new Set(state.apps.map(app => app.category))]) {
+    const button = node('button', 'category', category);
+    button.dataset.category = category;
+    button.prepend(uiIcon(symbols[category]));
+    button.append(node('span', 'count'));
+    button.addEventListener('click', () => chooseCategory(category));
+    $('#category-nav').append(button);
+    $('#category-select').add(new Option(category, category));
   }
-  $('#category-nav').replaceChildren(fragment);
-  const options=document.createDocumentFragment();
-  for(const category of ['All apps',...new Set(state.apps.map(a=>a.category))]){const option=node('option','',category);option.value=category;option.selected=state.category===category;options.append(option);}
-  $('#category-select').replaceChildren(options);
 }
-function renderApp(app) {
-  const available=!!artifact(app), index=state.selection.get(app.id) ?? 0, file=artifact(app,index);
-  const row=node('article','app-row'+(available?'':' unavailable'));row.dataset.app=app.id;
-  const top=node('div','app-top'), box=node('input','app-checkbox');box.type='checkbox';box.id='app-'+app.id;box.checked=state.selection.has(app.id);box.disabled=!available;box.setAttribute('aria-label','Select '+app.name);
-  box.addEventListener('change',()=>changeSelection(app.id,box.checked,Number(row.querySelector('select')?.value || 0)));
-  const name=node('label','app-name');name.htmlFor=box.id;name.append(node('span','app-title',app.name),node('span','app-description',app.description));top.append(icon(app),name,box);row.append(top);
-  const info=node('div','app-info');
-  if(!available) info.append(node('p','unavailable-note',app.status==='not-indexed'?'No ARM64 artifact in this manifest':'ARM64 download not yet verified'));
-  const links=node('div','app-links');
-  if(file)links.append(directDownloadLink(file));
-  const publisher=link('Download page',app.page,'page-link');publisher.append(uiIcon('share'));links.append(publisher);
-  if(available) {
-    const meta=node('div','app-meta');meta.append(node('span','arch-tag',file.buildType==='arm64ec'?'ARM64EC':file.buildType==='universal'?'ARM64 · UNIVERSAL':'ARM64'),node('span','version-text','v'+app.version));info.append(meta);
-    if(app.downloads.length>1) {
-      const select=node('select','variant-select');select.setAttribute('aria-label',app.name+' download format');
-      app.downloads.forEach((download,i)=>{const option=node('option','',download.label);option.value=String(i);option.selected=i===index;select.append(option);});
-      select.addEventListener('change',()=>{const i=Number(select.value);if(state.selection.has(app.id)){state.selection.set(app.id,i);persist();renderBasket();}const direct=row.querySelector('.direct-link');direct.href=app.downloads[i].url;direct.replaceChildren(uiIcon('download'),document.createTextNode('Download '+app.downloads[i].format.toUpperCase()));});info.append(select);
+
+function updateActions() {
+  $('#filter-count').textContent = state.selection.size;
+  const missing = filtered().filter(app => artifact(app) && !state.selection.has(app.id));
+  const select = $('#select-visible');
+  select.disabled = !missing.length;
+  select.textContent = missing.length ? 'Select all (' + missing.length + ')' : filtered().some(a => artifact(a)) ? 'All selected' : 'Select all';
+}
+
+function reset() {
+  state.category = 'All apps';
+  state.onlySelected = state.showUnavailable = false;
+  state.search = $('#search').value = '';
+  $('#show-unavailable').checked = false;
+  render();
+  $('#search').focus();
+}
+
+function empty() {
+  const box = node('div', 'empty');
+  const noneSelected = state.onlySelected && !state.selection.size;
+  const hidden = !state.showUnavailable && state.apps.some(a => matches(a, {...state, showUnavailable: true}));
+  box.append(uiIcon('search'), node('h3', '', noneSelected ? 'No apps selected' : 'No matching apps'));
+  box.append(node('p', '', noneSelected ? 'Tick an app or add a starter pack to build your setup.'
+    : hidden ? 'Matches found without an indexed ARM64 download.' : 'Try a shorter search or reset your filters.'));
+  const action = node('button', 'button', hidden ? 'Include unavailable apps' : 'Reset filters');
+  action.onclick = hidden ? () => { $('#show-unavailable').click(); $('#search').focus(); } : reset;
+  box.append(action);
+  return box;
+}
+
+function render() {
+  const pool = state.apps.filter(app => matches(app, {...state, category: 'All apps'}));
+  const groups = new Map();
+  for (const app of pool) {
+    if (!groups.has(app.category)) groups.set(app.category, []);
+    groups.get(app.category).push(app);
+  }
+  for (const button of document.querySelectorAll('.category')) {
+    const category = button.dataset.category;
+    button.setAttribute('aria-pressed', String(category === state.category));
+    button.lastChild.textContent = category === 'All apps' ? pool.length : groups.get(category)?.length || 0;
+  }
+  $('#category-select').value = state.category;
+  $('#selected-filter').setAttribute('aria-pressed', String(state.onlySelected));
+  const results = document.createDocumentFragment();
+  for (const [category, apps] of groups) {
+    if (state.category !== 'All apps' && state.category !== category) continue;
+    const section = node('section', 'group');
+    const heading = node('h2', '', category);
+    heading.append(node('span', 'count', apps.length));
+    section.append(heading);
+    for (const app of apps) {
+      section.append(appRow(app, {
+        checked: state.selection.has(app.id), index: indexOf(app),
+        toggle(checked) {
+          const removed = state.onlySelected && !checked;
+          const position = removed ? [...document.querySelectorAll('.app-checkbox')].indexOf(document.activeElement) : -1;
+          if (checked) state.selection.set(app.id, indexOf(app));
+          else state.selection.delete(app.id);
+          commit({refresh: removed});
+          if (removed) {
+            const boxes = document.querySelectorAll('.app-checkbox');
+            (boxes[position] || boxes[boxes.length - 1] || $('#selected-filter')).focus();
+          }
+        },
+        choose(index) {
+          state.preferences.set(app.id, index);
+          if (!state.selection.has(app.id)) return;
+          state.selection.set(app.id, index);
+          commit({refresh: false});
+        }
+      }));
     }
+    results.append(section);
   }
-  info.append(links);
-  if(app.source) {
-    const details=node('details','source-details');details.append(node('summary','','Source & details'));
-    const p=node('p');p.append(link(app.sourceType==='publisher'?'Publisher ARM64 source ↗':'WinGet ARM64 manifest ↗',app.source,''));
-    if(app.checkedAt)p.append(document.createTextNode('\nChecked '+new Date(app.checkedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})));
-    if(file?.scope)p.append(document.createTextNode('\nScope: '+file.scope));
-    if(app.note)p.append(document.createTextNode('\n'+app.note));
-    details.append(p);info.append(details);
+  if (!results.childElementCount) results.append(empty());
+  $('#catalog').replaceChildren(results);
+  $('#catalog').setAttribute('aria-busy', 'false');
+  $('#results-message').textContent = count(filtered().length) + ' shown';
+  updateActions();
+}
+
+function bind() {
+  $('#category-select').onchange = e => chooseCategory(e.target.value);
+  $('#search').oninput = e => { state.search = e.target.value; chooseCategory(state.category); };
+  $('#show-unavailable').onchange = e => { state.showUnavailable = e.target.checked; render(); };
+  $('#selected-filter').onclick = () => {
+    state.onlySelected = !state.onlySelected;
+    chooseCategory(state.category);
+  };
+  $('#select-visible').onclick = () => {
+    const added = addApps(filtered(), state.selection, state.preferences);
+    commit();
+    toast(count(added) + ' added to your setup.');
+  };
+  window.addEventListener('hashchange', () => {
+    if (!new URLSearchParams(location.hash.slice(1)).has('apps')) return;
+    state.selection = decodeSelection(location.hash, state.apps);
+    state.preferences = new Map(state.selection);
+    commit();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+    if (e.target.matches('input,textarea,select')) return;
+    e.preventDefault();
+    $('#search').focus();
+  });
+}
+
+function initChrome() {
+  for (const el of document.querySelectorAll('[data-icon]')) el.replaceChildren(uiIcon(el.dataset.icon));
+  $('#how').onclick = $('#sources').onclick = () => $('#help-dialog').showModal();
+  const root = document.documentElement;
+  const theme = $('#theme');
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  function paint() {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : system.matches;
+    theme.replaceChildren(uiIcon(dark ? 'sun' : 'moon'));
+    theme.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    theme.setAttribute('aria-label', theme.title);
+    $('meta[name="theme-color"]').content = dark ? '#171916' : '#ffffff';
   }
-  row.append(info);return row;
+  theme.onclick = () => {
+    root.dataset.theme = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('armite-theme', root.dataset.theme); } catch {}
+    paint();
+  };
+  system.addEventListener('change', paint);
+  paint();
 }
-function renderCatalog() {
-  const apps=filtered(), fragment=document.createDocumentFragment();
-  for(const category of new Set(apps.map(a=>a.category))) {
-    const members=apps.filter(a=>a.category===category), section=node('section','category-card');
-    const head=node('div','category-heading');const symbol=node('span','category-symbol');symbol.append(uiIcon(categorySymbols[category]));head.append(symbol,node('h3','',category),node('span','count',members.length));section.append(head);
-    members.forEach(a=>section.append(renderApp(a)));fragment.append(section);
-  }
-  if(!apps.length){const empty=node('div','empty-results');empty.append(node('h3','','Nothing here just yet.'),node('p','','Try another search, choose All apps, or switch off the Selected filter.'));const reset=node('button','button secondary reset-filters','Reset filters');reset.addEventListener('click',()=>{state.search='';state.category='All apps';state.onlySelected=false;$('#search').value='';$('#selected-filter').setAttribute('aria-pressed','false');renderCategories();renderCatalog();$('#search').focus();});empty.append(reset);fragment.append(empty);}
-  $('#catalog').replaceChildren(fragment);$('#catalog').setAttribute('aria-busy','false');
-  $('#results-message').textContent=state.search || state.category!=='All apps' || state.onlySelected ? `${apps.length} app${apps.length===1?'':'s'} shown` : '';
-  $('#select-visible').disabled=!apps.some(a=>artifact(a));
-}
-function renderBasket() {
-  const chosen=getChosen(), fragment=document.createDocumentFragment();
-  if(!chosen.length){const empty=node('div','empty-basket');const tiles=node('div','empty-tiles');for(const name of ['globe','code','play'])tiles.append(uiIcon(name));empty.append(tiles,node('p','','A few good apps make a great setup.'));fragment.append(empty);}
-  for(const app of chosen){const row=node('div','selected-item');const name=node('span','selected-item-name',app.name);name.append(node('span','selected-variant',artifact(app,state.selection.get(app.id)).label));const remove=node('button','remove-app');remove.append(uiIcon('close'));remove.setAttribute('aria-label','Remove '+app.name);remove.addEventListener('click',()=>{changeSelection(app.id,false);const next=$('#selected-list .remove-app');(next || $('#search')).focus();});row.append(icon(app),name,remove);fragment.append(row);}
-  $('#selected-list').replaceChildren(fragment);$('#selected-count').textContent=chosen.length;$('#filter-count').textContent=chosen.length;
-  $('#mobile-review').hidden=!chosen.length;$('#mobile-count').textContent=chosen.length;
-  for(const id of ['copy-links','share-selection','export-list','clear-selection'])$('#'+id).disabled=!chosen.length;
-  if($('#export-dialog').open)renderExport();
-}
-function renderExport() {
-  const mode=state.exportMode;
-  $('#export-output').value=mode==='aria2'?aria2Input(state.apps,state.selection):mode==='share'?shareUrl():downloadLinks(state.apps,state.selection);
-  $('#export-help').textContent=mode==='aria2'?'Save as armite-downloads.txt, then run: aria2c -c -x 8 -s 8 -i armite-downloads.txt. Published SHA-256 checksums are included when available.':mode==='share'?'This one link restores your selected apps and download formats in Armite. It is not a combined installer or an automatic download.':'One direct publisher URL per line. Paste the list into your download manager. Applications are not automatically installed.';
-  $('#download-export').textContent=mode==='aria2'?'↓ Save aria2 .txt':'↓ Save .txt';
-  document.querySelectorAll('[data-export]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.export===mode)));
-}
-function openExport(mode='links') {state.exportMode=mode;renderExport();if(!$('#export-dialog').open)$('#export-dialog').showModal();}
-async function copy(text, success, mode) {
-  try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(text);toast(success);}
-  catch{openExport(mode);$('#export-output').focus();$('#export-output').select();toast('Clipboard unavailable. Your text is selected—copy it manually.');}
-}
-function bindEvents() {
-  $('#search').addEventListener('input',event=>{state.search=event.target.value;renderCatalog();});
-  $('#category-select').addEventListener('change',event=>{state.category=event.target.value;renderCategories();renderCatalog();});
-  $('#show-unavailable').addEventListener('change',event=>{state.showUnavailable=event.target.checked;renderCatalog();});
-  $('#selected-filter').addEventListener('click',()=>{state.onlySelected=!state.onlySelected;$('#selected-filter').setAttribute('aria-pressed',String(state.onlySelected));renderCatalog();});
-  $('#select-visible').addEventListener('click',()=>{filtered().filter(a=>artifact(a)).forEach(a=>{if(!state.selection.has(a.id))state.selection.set(a.id,0);});persist();renderBasket();renderCatalog();toast('Visible ARM64 apps added to your setup.');});
-  $('#clear-selection').addEventListener('click',()=>{state.selection.clear();persist();renderBasket();renderCatalog();toast('Selection cleared. A fresh start.');});
-  $('#mobile-review').addEventListener('click',()=>$('#setup-dialog').showModal());
-  $('#copy-links').addEventListener('click',()=>copy(downloadLinks(state.apps,state.selection),'Download links copied. Ready for your download manager.','links'));
-  $('#share-selection').addEventListener('click',()=>copy(shareUrl(),'Selection link copied. Share your setup anywhere.','share'));
-  $('#export-list').addEventListener('click',()=>openExport());
-  document.querySelectorAll('[data-pack]').forEach(button=>button.addEventListener('click',()=>{let count=0;for(const id of packs[button.dataset.pack]){const app=state.apps.find(a=>a.id===id);if(artifact(app)&&!state.selection.has(id)){state.selection.set(id,0);count++;}}persist();renderBasket();renderCatalog();toast(count?`${count} native apps added to your setup.`:'Available apps in this pack are already selected.');}));
-  document.querySelectorAll('[data-export]').forEach(button=>button.addEventListener('click',()=>{state.exportMode=button.dataset.export;renderExport();}));
-  $('#copy-export').addEventListener('click',()=>copy($('#export-output').value,'Copied to clipboard.',state.exportMode));
-  $('#download-export').addEventListener('click',()=>{const blob=new Blob([$('#export-output').value+'\n'],{type:'text/plain;charset=utf-8'}), url=URL.createObjectURL(blob), a=node('a');a.href=url;a.download=state.exportMode==='aria2'?'armite-downloads.txt':state.exportMode==='share'?'armite-selection.txt':'armite-links.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  window.addEventListener('hashchange',()=>{if(!new URLSearchParams(location.hash.slice(1)).has('apps'))return;state.selection=decodeSelection(location.hash,state.apps);persist();renderBasket();renderCatalog();});
-  document.addEventListener('keydown',event=>{if(event.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){event.preventDefault();$('#search').focus();}});
-}
+
 async function init() {
+  initChrome();
   try {
-    const response=await fetch('./data/catalog.json');if(!response.ok)throw Error('Catalog request failed');const data=await response.json();if(data.schemaVersion!==1||!Array.isArray(data.apps))throw Error('Unsupported catalog');state.apps=data.apps;
-    let hash=location.hash;if(!new URLSearchParams(hash.slice(1)).has('apps')){try{hash=localStorage.getItem('armite-selection') || '';}catch{}}
-    state.selection=decodeSelection(hash,state.apps);
-    const native=state.apps.filter(a=>artifact(a)).length;$('#catalog-count').textContent=`${native} native apps · ${new Set(state.apps.filter(a=>artifact(a)).map(a=>a.category)).size} categories`;
-    $('#updated-at').textContent='Catalog refreshed '+new Date(data.updatedAt).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'.';
-    renderShowcase();renderCategories();renderCatalog();renderBasket();bindEvents();
-    if(location.hash && new URLSearchParams(location.hash.slice(1)).get('apps') && !state.selection.size)toast('This selection contains no currently available apps. Browse the catalog to create a new one.');
-  }catch(error){$('#catalog').setAttribute('aria-busy','false');const box=node('div','empty-results');box.append(node('h3','','The catalog couldn’t load.'),node('p','','Check your connection and reload the page.'),link('View the catalog on GitHub ↗','https://github.com/alirezaghm83/armite/blob/main/docs/data/catalog.json',''));$('#catalog').replaceChildren(box);$('#catalog-count').textContent='Catalog unavailable';console.error(error);}
+    const response = await fetch('./data/catalog.json');
+    if (!response.ok) throw Error('Catalog request failed');
+    const data = await response.json();
+    if (data.schemaVersion !== 1 || !Array.isArray(data.apps)) throw Error('Unsupported catalog');
+    state.apps = data.apps;
+    const shared = new URLSearchParams(location.hash.slice(1)).has('apps');
+    let hash = location.hash;
+    if (!shared) {
+      try { hash = localStorage.getItem('armite-selection') || ''; } catch {}
+    }
+    state.selection = decodeSelection(hash, state.apps);
+    state.preferences = new Map(state.selection);
+    $('#updated-at').textContent = $('#snapshot').textContent = 'Catalog updated ' + date(data.updatedAt);
+    $('#category-select').replaceChildren();
+    categories();
+    render();
+    setup.update();
+    bind();
+    for (const el of document.querySelectorAll('.toolbar :disabled, #packs, #show-unavailable')) el.disabled = false;
+    if (shared && new URLSearchParams(hash.slice(1)).get('apps') && !state.selection.size) {
+      toast('No available apps in this shared selection.');
+    }
+  } catch (error) {
+    $('#catalog').setAttribute('aria-busy', 'false');
+    const box = node('div', 'empty');
+    const retry = node('button', 'button', 'Try again');
+    retry.onclick = () => location.reload();
+    box.append(node('h2', '', 'The catalog couldn’t load'), node('p', '', 'Check your connection and try again.'), retry,
+      link('View on GitHub', 'https://github.com/alirezaghm83/armite/blob/main/docs/data/catalog.json'));
+    $('#catalog').replaceChildren(box);
+    console.error(error);
+  }
 }
 init();

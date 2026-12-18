@@ -10,6 +10,4 @@ Product truth: 68 catalog records, 56 currently selectable, checked-in source ev
 
 Required flows: search, categories, unavailable-app toggle, checkboxes, variant selection, selection removal/clear, starter packs, clipboard fallback, plain/aria2 export, share hash restoration, local persistence. Preserve all existing download data and meaningful app icons.
 
-Current user direction: substantial replacement visual identity; premium, minimalist, exceptional typography and hierarchy, no repetitive card dashboard. Desktop and mobile must work. Only 7% usage allowance remains: one coherent implementation, bounded verification, local commits only; do not push.
-
-These facts come from the explicit request and current implementation; no additional product claims are assumed.
+Interface: prioritize quick discovery, transparent download sources, deliberate package selection and a compact review flow across phone and desktop. See DESIGN.md for the current visual system.

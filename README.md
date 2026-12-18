@@ -6,6 +6,8 @@
 
 ![Armite desktop preview](docs/assets/preview.jpg)
 
+[View the phone layout](docs/assets/preview-mobile.jpg)
+
 ## What you can do
 
 - Browse categorized Windows ARM64 apps, with search and a selected-only filter.
@@ -85,7 +87,9 @@ Published checksums are included when available. Some vendor URLs are evergreen;
 docs/                   Static GitHub Pages website
   index.html            Accessible app-picker layout
   styles.css            Responsive visual design
-  app.js                Browser interactions
+  app.js                Filters, theme and selection state
+  catalog.js            App rows, formats and source details
+  setup.js              Packs, setup review and exports
   core.js               Pure selection/filter/export logic
   data/catalog.json     Published download snapshot
   assets/               Local branding and preview image
@@ -98,7 +102,7 @@ tests/                  Selection, export, catalog, resolver tests
 
 Selections are encoded as `#apps=chrome,telegram~1`. IDs are resolved against the local catalog; the URL cannot supply arbitrary executable links. Non-default formats use a catalog index. Catalog updates that change the available variants may change or invalidate an old format index; app IDs remain stable.
 
-Inspired by [Ninite](https://ninite.com/), with independent branding and implementation. Not affiliated with Ninite, Microsoft, or any application publisher. Application names belong to their respective owners. Application artwork is self-hosted; per-app source URLs and collection licenses are recorded in `docs/assets/apps/sources.json` and `docs/assets/apps/NOTICE.md`. UI glyphs use a consistent authored SVG family.
+Inspired by [Ninite](https://ninite.com/), with independent branding and implementation. Not affiliated with Ninite, Microsoft, or any application publisher. Application names belong to their respective owners. Application artwork is self-hosted; per-app source URLs and collection licenses are recorded in `docs/assets/apps/sources.json` and `docs/assets/apps/NOTICE.md`. UI glyphs use [Tabler Icons](https://github.com/tabler/tabler-icons) under the [MIT license](docs/assets/TABLER-LICENSE.txt). The decorative keycap artwork is AI-generated.
 
 ## Initial verification
 
@@ -107,10 +111,8 @@ Inspired by [Ninite](https://ninite.com/), with independent branding and impleme
 - 72 of 73 linked artifact headers matched the expected file type. WireGuard’s download host returned a `Site Unavailable` HTML page in this environment; its ARM64 MSI URL remains source-attributed to the official WinGet manifest.
 - The site’s variable fonts are self-hosted; their individual SIL Open Font Licenses are in `docs/assets/fonts/`.
 
-## Interface refinement (30 October 2026)
+## Picker controls
 
-The picker now uses self-hosted artwork for all 68 catalog records, including apps hidden by the ARM64 filter. Larger labels and controls, stronger text contrast, wrapping desktop categories, a native phone category selector, and a shorter intro improve scanning. App icons also appear in the selection list. Download records, source dates, architecture claims, URLs, and checksums are unchanged. See `DESIGN.md` and `design/app-picker.md` for the UI conventions.
+Press `/` to search by name, description, category, package or app ID. Use the info button for publisher links, architecture evidence, check dates and available SHA-256 checksums. Choose a format before selecting an app or change it in **Review & export**. Bulk actions keep existing choices. The theme follows your system until you set a preference.
 
-`python3 scripts/import_icons.py` imports missing artwork and regenerates `docs/icons.js`. Keep original editable SVG assets and license notices. Existing assets are not silently replaced.
-
-Refinement verification: nine Node tests and three Python resolver tests passed. The Impeccable detector’s contrast, small-text, padding, and shadow findings were addressed in one batch. Desktop, tablet, and phone browser checks covered selection, alternate formats, aria2 output, category filtering, and empty-search recovery. The catalog payload itself was not changed.
+See [DESIGN.md](DESIGN.md) and [the picker checks](design/app-picker.md) for UI conventions. Run `python3 scripts/import_icons.py` only for missing artwork. Preserve original SVGs and license notices.
